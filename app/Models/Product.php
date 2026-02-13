@@ -75,6 +75,29 @@ class Product extends Model
         });
     }
     
+    // ============================================
+    // ✅ FIXED: ADDED MISSING METHOD HERE
+    // ============================================
+    
+    /**
+     * Increment the sold count for this product
+     */
+    public function incrementSoldCount($quantity = 1)
+    {
+        if (!isset($this->sold_count)) {
+            $this->sold_count = 0;
+        }
+        
+        $this->sold_count = ($this->sold_count ?? 0) + $quantity;
+        $this->save();
+        
+        return $this;
+    }
+    
+    // ============================================
+    // EXISTING RELATIONSHIPS (NO CHANGES)
+    // ============================================
+    
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
@@ -105,7 +128,7 @@ class Product extends Model
                     ->orderBy('created_at');
     }
     
-    // NEW: Discount relationship
+    // Discount relationship
     public function discount()
     {
         return $this->hasOne(Discount::class, 'product_id', 'product_id')
@@ -113,31 +136,31 @@ class Product extends Model
                     ->where('end_date', '>', Carbon::now());
     }
     
-    // NEW: All discounts (including inactive/expired)
+    // All discounts (including inactive/expired)
     public function discounts()
     {
         return $this->hasMany(Discount::class, 'product_id', 'product_id');
     }
     
-    // NEW: Cart relationship
+    // Cart relationship
     public function carts()
     {
         return $this->hasMany(Cart::class, 'product_id', 'product_id');
     }
     
-    // NEW: Wishlist relationship
+    // Wishlist relationship
     public function wishlists()
     {
         return $this->hasMany(Wishlist::class, 'product_id', 'product_id');
     }
     
-    // NEW: Accessor to check if product has active discount
+    // Accessor to check if product has active discount
     public function getHasActiveDiscountAttribute()
     {
         return $this->discount !== null;
     }
     
-    // NEW: Accessor to get discounted price
+    // Accessor to get discounted price
     public function getDiscountedPriceAttribute()
     {
         if (!$this->has_active_discount) {
@@ -171,7 +194,7 @@ class Product extends Model
         return $query->where('product_type', $type);
     }
     
-    // NEW: Scope for products with active discounts
+    // Scope for products with active discounts
     public function scopeWithActiveDiscounts($query)
     {
         return $query->whereHas('discount', function($q) {
@@ -356,7 +379,7 @@ class Product extends Model
         };
     }
     
-    // NEW: Accessor to get discount percentage
+    // Accessor to get discount percentage
     public function getDiscountPercentageAttribute()
     {
         if (!$this->has_active_discount) {
@@ -365,7 +388,7 @@ class Product extends Model
         return $this->discount->discount_amount;
     }
     
-    // NEW: Accessor to get discount name
+    // Accessor to get discount name
     public function getDiscountNameAttribute()
     {
         if (!$this->has_active_discount) {
@@ -374,7 +397,7 @@ class Product extends Model
         return $this->discount->discount_name;
     }
     
-    // NEW: Accessor to get discount end date
+    // Accessor to get discount end date
     public function getDiscountEndDateAttribute()
     {
         if (!$this->has_active_discount) {

@@ -274,5 +274,41 @@ body {
 [data-bs-theme="dark"] .modal-header .btn-close-white {
   filter: invert(1) grayscale(100%) brightness(200%) !important;
 }
+/* ============================================
+   MINIMAL GLOBAL DARK MODE FIX
+   ============================================ */
+
+/* Base dark theme setup */
+[data-theme="dark"],
+.dark-theme {
+  color-scheme: dark;
+}
+
+/* Core text fixes */
+[data-theme="dark"] :where(h1, h2, h3, h4, h5, h6, p, span, div, li, td, th):not(.btn-close, img, svg, path, [class*="bg-"], [class*="text-white"]),
+.dark-theme :where(h1, h2, h3, h4, h5, h6, p, span, div, li, td, th):not(.btn-close, img, svg, path, [class*="bg-"], [class*="text-white"]) {
+  color: #e0e0e0 !important;
+}
+
+/* Text utilities */
+[data-theme="dark"] .text-muted,
+.dark-theme .text-muted {
+  color: #a0a0a0 !important;
+}
+
+/* Cards */
+[data-theme="dark"] .card,
+.dark-theme .card {
+  background-color: #1e1e1e !important;
+  color: #e0e0e0 !important;
+}
+
+/* Form controls */
+[data-theme="dark"] .form-control,
+.dark-theme .form-control {
+  background-color: #2d2d2d !important;
+  border-color: #404040 !important;
+  color: #e0e0e0 !important;
+}
 
 

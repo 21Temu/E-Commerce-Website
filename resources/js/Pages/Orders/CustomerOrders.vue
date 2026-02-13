@@ -38,12 +38,13 @@
                   <th class="border-0 text-center">Quantity</th>
                   <th class="border-0">Price</th>
                   <th class="border-0 text-center">Status</th>
+                  <th class="border-0 text-center">Rating</th>
                   <th class="border-0 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-if="orders.length === 0">
-                  <td colspan="6" class="text-center py-5">
+                  <td colspan="7" class="text-center py-5">
                     <i class="fas fa-shopping-bag fa-2x mb-3" :class="theme === 'dark' ? 'text-light' : 'text-muted'"></i>
                     <h6 class="fw-bold mb-2">No orders yet</h6>
                     <p class="mb-3" :class="theme === 'dark' ? 'text-light' : 'text-muted'">You haven't placed any orders yet</p>
@@ -76,7 +77,6 @@
                       </div>
                       <div>
                         <div class="fw-medium">{{ order.product_name || 'Product' }}</div>
-                        <!-- Discount Badge -->
                         <div v-if="order.is_discounted && order.discount_name" class="mt-1">
                           <span class="badge bg-success">
                             <i class="fas fa-tag me-1"></i>{{ order.discount_name }}
@@ -93,8 +93,6 @@
                   <td>
                     <div class="d-flex flex-column">
                       <span class="fw-bold text-primary">{{ formatPrice(order.amount) }} Birr</span>
-                      
-                      <!-- Original Price for Discounted Orders -->
                       <div v-if="order.is_discounted && order.original_price" class="mt-1">
                         <small :class="theme === 'dark' ? 'text-light' : 'text-muted'">
                           <s>{{ formatPrice(order.original_price) }} Birr</s>
@@ -112,8 +110,6 @@
                       <i :class="statusIcon(order.status) + ' me-1'"></i>
                       {{ formatStatus(order.status) }}
                     </span>
-                    
-                    <!-- Cancellation Reason -->
                     <div v-if="order.status === 'cancelled' && order.cancellation_reason" class="mt-1">
                       <small :class="theme === 'dark' ? 'text-light' : 'text-muted'" class="d-block" style="max-width: 200px;">
                         <i class="fas fa-info-circle me-1"></i>
@@ -122,16 +118,45 @@
                     </div>
                   </td>
                   
+                  <!-- RATING COLUMN - NEW -->
+                  <td class="text-center">
+                    <div v-if="order.status === 'delivered'" class="rating-cell">
+                      <div v-if="order.rating_submitted" class="rating-submitted">
+                        <div class="stars-display">
+                          <span v-for="star in 5" :key="star" class="star">
+                            <i :class="star <= (order.rating?.rating || 0) ? 'fas fa-star text-warning' : 'far fa-star text-muted'"></i>
+                          </span>
+                        </div>
+                        <small class="text-success d-block mt-1">
+                          <i class="fas fa-check-circle"></i> Rated
+                        </small>
+                        <button @click="openRatingModal(order)" class="btn btn-sm btn-link text-warning mt-1 p-0">
+                          <i class="fas fa-edit"></i> Edit
+                        </button>
+                      </div>
+                      <div v-else class="rating-prompt">
+                        <button @click="openRatingModal(order)" class="btn btn-sm btn-outline-warning">
+                          <i class="fas fa-star me-1"></i> Rate Vendor
+                        </button>
+                        <small class="text-muted d-block mt-1">Share your experience</small>
+                      </div>
+                    </div>
+                    <div v-else-if="order.status === 'cancelled'" class="text-muted">
+                      <small>Not applicable</small>
+                    </div>
+                    <div v-else class="text-muted">
+                      <small>After delivery</small>
+                    </div>
+                  </td>
+                  
                   <td class="text-center">
                     <div class="d-flex justify-content-center gap-1">
-                      <!-- View Order Details Button -->
                       <button @click="viewOrderDetails(order)" 
                               class="btn btn-sm btn-outline-primary"
                               title="View Order Details">
                         <i class="fas fa-eye"></i>
                       </button>
                       
-                      <!-- Chat with Vendor Button - ALWAYS SHOW -->
                       <button @click="openChatWithVendor(order)"
                               class="btn btn-sm btn-outline-info"
                               :class="{'btn-outline-warning': order.status === 'cancelled'}"
@@ -196,6 +221,52 @@
                   </div>
                 </div>
                 
+                <!-- VENDOR RATING SECTION - NEW -->
+                <div v-if="selectedOrder.status === 'delivered'" class="col-12 mb-4">
+                  <div class="card border border-warning" :class="theme === 'dark' ? 'border-warning bg-dark' : ''">
+                    <div class="card-body">
+                      <div class="d-flex align-items-start">
+                        <div class="rating-icon me-3">
+                          <i class="fas fa-star text-warning fa-2x"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                          <h6 class="fw-bold mb-2">Rate Your Experience</h6>
+                          <p class="small mb-3" :class="theme === 'dark' ? 'text-light' : 'text-muted'">
+                            How was your experience with {{ selectedOrder.vendor_name || 'this vendor' }}?
+                          </p>
+                          
+                          <div v-if="selectedOrder.rating_submitted" class="rating-summary">
+                            <div class="stars-display mb-2">
+                              <span v-for="star in 5" :key="star" class="star fs-5">
+                                <i :class="star <= (selectedOrder.rating?.rating || 0) ? 'fas fa-star text-warning' : 'far fa-star text-muted'"></i>
+                              </span>
+                              <span class="ms-2 fw-bold">{{ selectedOrder.rating?.rating || 0 }}/5</span>
+                            </div>
+                            <p v-if="selectedOrder.rating?.review" class="fst-italic mb-2">
+                              "{{ selectedOrder.rating.review }}"
+                            </p>
+                            <small class="text-muted">
+                              Rated on {{ formatDate(selectedOrder.rating?.created_at) }}
+                              <span v-if="selectedOrder.rating?.is_edited" class="ms-2">(edited)</span>
+                            </small>
+                            <div class="mt-2">
+                              <button @click="openRatingModal(selectedOrder)" class="btn btn-sm btn-outline-warning">
+                                <i class="fas fa-edit me-1"></i> Edit Rating
+                              </button>
+                            </div>
+                          </div>
+                          
+                          <div v-else>
+                            <button @click="openRatingModal(selectedOrder)" class="btn btn-warning">
+                              <i class="fas fa-star me-2"></i>Rate This Vendor
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
                 <!-- Product Information -->
                 <div class="col-12 mb-4">
                   <div class="card border" :class="theme === 'dark' ? 'border-secondary bg-dark' : ''">
@@ -215,7 +286,6 @@
                         <div class="col-md-9">
                           <h5 class="fw-bold mb-2">{{ selectedOrder.product_name }}</h5>
                           
-                          <!-- Discount Info -->
                           <div v-if="selectedOrder.is_discounted" class="mb-3">
                             <div class="alert alert-success">
                               <div class="d-flex align-items-center">
@@ -322,10 +392,104 @@
                 <i class="fas fa-comments me-2"></i>
                 {{ selectedOrder.status === 'cancelled' ? 'Chat about Cancelled Order' : 'Chat with Vendor' }}
               </button>
-              <button v-if="['pending', 'processing'].includes(selectedOrder.status)"
-                      @click="openCancelModal(selectedOrder)"
-                      class="btn btn-danger">
-                <i class="fas fa-times me-2"></i>Cancel Order
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RATING MODAL - NEW -->
+      <div v-if="showRatingModal" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5)">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content border-0 shadow" :class="theme === 'dark' ? 'bg-dark text-light' : ''">
+            <div class="modal-header bg-warning text-dark border-bottom-0">
+              <h5 class="modal-title fw-bold">
+                <i class="fas fa-star me-2"></i>
+                {{ ratingToEdit ? 'Edit Your Rating' : 'Rate Vendor' }}
+              </h5>
+              <button type="button" class="btn-close" @click="closeRatingModal" :class="theme === 'dark' ? 'btn-close-white' : ''"></button>
+            </div>
+            
+            <div class="modal-body">
+              <div v-if="ratingOrder" class="text-center mb-4">
+                <div class="product-thumb-lg mx-auto mb-3">
+                  <img :src="getProductImage(ratingOrder.product_image)" 
+                       :alt="ratingOrder.product_name"
+                       class="rounded border"
+                       style="width: 100px; height: 100px; object-fit: cover;">
+                </div>
+                <h6 class="fw-bold">{{ ratingOrder.product_name }}</h6>
+                <p class="text-muted mb-0">
+                  Vendor: <strong>{{ ratingOrder.vendor_name || 'Vendor' }}</strong>
+                </p>
+                <p class="text-muted small">
+                  Order #{{ ratingOrder.order_number || ratingOrder.id }}
+                </p>
+              </div>
+
+              <div class="rating-section text-center mb-4">
+                <label class="form-label fw-bold d-block">Your Rating</label>
+                <div class="star-rating">
+                  <span 
+                    v-for="star in 5" 
+                    :key="star"
+                    @click="ratingForm.rating = star"
+                    @mouseenter="hoverRating = star"
+                    @mouseleave="hoverRating = 0"
+                    class="star-rating-btn"
+                    :class="{
+                      'active': star <= (hoverRating || ratingForm.rating),
+                      'text-warning': star <= (hoverRating || ratingForm.rating),
+                      'text-muted': star > (hoverRating || ratingForm.rating)
+                    }"
+                  >
+                    <i :class="star <= (hoverRating || ratingForm.rating) ? 'fas fa-star' : 'far fa-star'"></i>
+                  </span>
+                </div>
+                <div class="rating-label mt-2">
+                  <span class="badge bg-warning text-dark">{{ getRatingLabel(ratingForm.rating) }}</span>
+                </div>
+                <div v-if="ratingForm.errors.rating" class="text-danger small mt-1">
+                  {{ ratingForm.errors.rating }}
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-bold">Write a Review (Optional)</label>
+                <textarea 
+                  v-model="ratingForm.review" 
+                  class="form-control" 
+                  rows="3"
+                  placeholder="Share your experience with this vendor..."
+                  :class="{'is-invalid': ratingForm.errors.review, 'bg-dark text-light': theme === 'dark'}"
+                ></textarea>
+                <div class="d-flex justify-content-between mt-1">
+                  <small class="text-muted">Your feedback helps other customers</small>
+                  <small class="text-muted">{{ ratingForm.review?.length || 0 }}/500</small>
+                </div>
+                <div v-if="ratingForm.errors.review" class="text-danger small mt-1">
+                  {{ ratingForm.errors.review }}
+                </div>
+              </div>
+
+              <div class="alert alert-info small">
+                <i class="fas fa-info-circle me-2"></i>
+                Your rating will be visible to the vendor and help other customers make informed decisions.
+              </div>
+            </div>
+            
+            <div class="modal-footer border-top-0">
+              <button type="button" class="btn btn-light" @click="closeRatingModal">
+                Cancel
+              </button>
+              <button 
+                type="button" 
+                class="btn btn-warning"
+                @click="submitRating"
+                :disabled="ratingForm.processing || ratingForm.rating === 0"
+              >
+                <span v-if="ratingForm.processing" class="spinner-border spinner-border-sm me-2"></span>
+                <i v-else class="fas fa-star me-2"></i>
+                {{ ratingToEdit ? 'Update Rating' : 'Submit Rating' }}
               </button>
             </div>
           </div>
@@ -374,8 +538,9 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { router, useForm } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import axios from 'axios'
 
 const props = defineProps({
   orders: {
@@ -393,6 +558,17 @@ const showCancelModal = ref(false)
 const cancellationReason = ref('')
 const orderToCancel = ref(null)
 const theme = ref('light')
+
+// RATING SYSTEM - NEW
+const showRatingModal = ref(false)
+const ratingOrder = ref(null)
+const ratingToEdit = ref(null)
+const hoverRating = ref(0)
+
+const ratingForm = useForm({
+  rating: 0,
+  review: ''
+})
 
 // Theme handling
 const initTheme = () => {
@@ -418,6 +594,16 @@ const themeClass = computed(() => {
 
 onMounted(() => {
   initTheme()
+  
+  // Enhance orders with rating data
+  props.orders.forEach(order => {
+    if (order.rating) {
+      order.rating_submitted = true
+    } else {
+      order.rating_submitted = false
+    }
+    order.can_rate = order.status === 'delivered' && !order.rating_submitted
+  })
 })
 
 // Computed Properties
@@ -436,7 +622,7 @@ const totalSavings = computed(() => {
     }, 0)
 })
 
-// Helper Methods (same as before)
+// Helper Methods
 const formatPrice = (price) => {
   if (!price) return '0'
   const num = parseFloat(price)
@@ -500,7 +686,7 @@ const handleImageError = (event) => {
   event.target.src = 'https://placehold.co/400x300/e0e7ff/667eea?text=Product'
 }
 
-// Order Actions (same as before)
+// Order Actions
 const viewOrderDetails = (order) => {
   selectedOrder.value = order
 }
@@ -570,9 +756,162 @@ const downloadPaymentProof = (order) => {
     document.body.removeChild(link)
   }
 }
+
+// ============================================
+// RATING SYSTEM - NEW METHODS
+// ============================================
+
+const getRatingLabel = (rating) => {
+  const labels = {
+    1: 'Poor',
+    2: 'Fair',
+    3: 'Good',
+    4: 'Very Good',
+    5: 'Excellent'
+  }
+  return labels[rating] || 'Select rating'
+}
+
+const openRatingModal = async (order) => {
+  ratingOrder.value = order
+  
+  // Check if rating already exists
+  if (order.rating) {
+    ratingToEdit.value = order.rating
+    ratingForm.rating = order.rating.rating
+    ratingForm.review = order.rating.review || ''
+  } else {
+    ratingToEdit.value = null
+    ratingForm.rating = 0
+    ratingForm.review = ''
+  }
+  
+  ratingForm.clearErrors()
+  showRatingModal.value = true
+}
+
+const closeRatingModal = () => {
+  showRatingModal.value = false
+  ratingOrder.value = null
+  ratingToEdit.value = null
+  ratingForm.reset()
+  ratingForm.clearErrors()
+  hoverRating.value = 0
+}
+
+const submitRating = async () => {
+  if (!ratingOrder.value || ratingForm.rating === 0) {
+    ratingForm.errors.rating = 'Please select a rating'
+    return
+  }
+
+  const orderId = ratingOrder.value.id
+  const url = ratingToEdit.value 
+    ? `/ratings/${ratingToEdit.value.id}` 
+    : `/orders/${orderId}/rating`
+
+  const method = ratingToEdit.value ? 'put' : 'post'
+
+  ratingForm[method](url, {
+    preserveScroll: true,
+    onSuccess: () => {
+      closeRatingModal()
+      router.reload({ preserveScroll: true })
+      
+      // Show success message
+      alert(ratingToEdit.value ? 'Rating updated successfully!' : 'Thank you for rating this vendor!')
+    },
+    onError: (errors) => {
+      console.error('Rating error:', errors)
+    }
+  })
+}
+
+// Load rating data for orders
+const loadOrderRatings = async () => {
+  // This would be called if you need to fetch ratings separately
+}
 </script>
 
 <style scoped>
+/* ALL YOUR EXISTING STYLES PLUS NEW RATING STYLES BELOW */
+
+/* Rating Styles */
+.rating-cell {
+  min-width: 120px;
+}
+
+.stars-display {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+.star-rating {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 2rem;
+}
+
+.star-rating-btn {
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.star-rating-btn:hover {
+  transform: scale(1.2);
+}
+
+.rating-submitted {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rating-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rating-icon {
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-thumb-lg {
+  width: 100px;
+  height: 100px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Dark theme adjustments */
+.dark-theme .star-rating-btn.text-muted {
+  color: #64748b !important;
+}
+
+.dark-theme .bg-warning {
+  background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+}
+
+/* Theme variables */
+.light-theme {
+  background-color: #f8f9fa !important;
+  color: #212529 !important;
+}
+
+.dark-theme {
+  background-color: #121212 !important;
+  color: #f8f9fa !important;
+}
+
+/* ... REST OF YOUR EXISTING STYLES ... */
+
 /* Theme variables */
 .light-theme {
   background-color: #f8f9fa !important;

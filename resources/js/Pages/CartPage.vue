@@ -246,14 +246,14 @@
               </button>
               
               <!-- Checkout Button -->
-              <button
+              <!-- <button
                 v-if="activeItems.length > 0"
                 @click="proceedToCheckout"
                 class="btn btn-primary"
                 :disabled="loading"
               >
                 <i class="fas fa-lock me-2"></i>Proceed to Checkout
-              </button>
+              </button> -->
             </div>
           </div>
         </div>

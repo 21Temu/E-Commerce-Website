@@ -4,28 +4,42 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\User;
 use App\Models\Wishlist;
 use App\Models\Discount;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
+use Carbon\Carbon;
 
 class HomeController extends Controller
 {
-    // UPDATED: Accept search and category parameters from request
     public function index(Request $request)
     {
         // Get search and category from URL parameters
         $searchTerm = $request->input('search', '');
         $categoryName = $request->input('category', '');
         
-        // Base query for products WITH DISCOUNT
-        $query = Product::with(['category', 'discount'])
-            ->where('stock', '>', 0);
+        // Get current time for discount validation
+        $now = Carbon::now();
+        
+        // Query for REGULAR PRODUCTS (NO ACTIVE DISCOUNTS)
+        $regularQuery = Product::with(['category', 'discount', 'user'])
+            ->where('stock', '>', 0)
+            // EXCLUDE products with active, non-expired discounts
+            ->where(function ($q) use ($now) {
+                $q->whereDoesntHave('discount')
+                  ->orWhereHas('discount', function ($discountQuery) use ($now) {
+                      // Include products with expired discounts or inactive status
+                      $discountQuery->where('status', '!=', 'active')
+                                   ->orWhere('end_date', '<=', $now)
+                                   ->orWhereNull('end_date');
+                  });
+            });
         
         // Apply search filter if search term exists
         if ($searchTerm) {
-            $query->where(function ($q) use ($searchTerm) {
+            $regularQuery->where(function ($q) use ($searchTerm) {
                 $q->where('name', 'like', "%{$searchTerm}%")
                   ->orWhere('description', 'like', "%{$searchTerm}%")
                   ->orWhere('reference', 'like', "%{$searchTerm}%");
@@ -36,14 +50,14 @@ class HomeController extends Controller
         if ($categoryName) {
             $category = Category::where('name', $categoryName)->first();
             if ($category) {
-                $query->where('category_id', $category->category_id);
+                $regularQuery->where('category_id', $category->category_id);
             }
         }
         
-        // Get products with filters applied
-        $products = $query->orderBy('created_at', 'desc')
+        // Get regular products WITHOUT active discounts
+        $regularProducts = $regularQuery->orderBy('created_at', 'desc')
             ->get()
-            ->map(function ($product) {
+            ->map(function ($product) use ($now) {
                 $productData = [
                     'product_id' => $product->product_id,
                     'name' => $product->name,
@@ -56,22 +70,21 @@ class HomeController extends Controller
                     'created_at' => $product->created_at,
                     'user_id' => $product->user_id,
                     'tags' => $product->tags ?? [],
+                    'views' => $product->views ?? 0,
+                    'sold_count' => $product->sold_count ?? 0,
+                    // VENDOR DATA WITH RATING
+                    'vendor' => $product->user ? [
+                        'id' => $product->user->id,
+                        'name' => $product->user->full_name,
+                        'average_rating' => number_format($product->user->average_rating ?? 0, 1),
+                        'total_ratings' => $product->user->total_ratings ?? 0,
+                        'total_sold' => $product->user->total_sold ?? 0,
+                        'rating_stars' => $product->user->rating_stars,
+                        'rating_percentage' => $product->user->rating_percentage,
+                        'is_verified' => $product->user->is_verified,
+                        'formatted_rating' => $product->user->formatted_rating
+                    ] : null
                 ];
-                
-                // Add discount data if exists
-                if ($product->discount && $product->discount->status === 'active') {
-                    $discountAmount = floatval($product->discount->discount_amount);
-                    $originalPrice = floatval($product->price);
-                    $discountedPrice = $originalPrice - ($originalPrice * $discountAmount / 100);
-                    
-                    // Add discount data directly to product array (not nested in 'discount')
-                    $productData['discount_percent'] = $discountAmount;
-                    $productData['discount_name'] = $product->discount->discount_name;
-                    $productData['discounted_price'] = $discountedPrice;
-                    $productData['discount_status'] = $product->discount->status;
-                    $productData['discount_start_date'] = $product->discount->start_date;
-                    $productData['discount_end_date'] = $product->discount->end_date;
-                }
                 
                 return $productData;
             });
@@ -87,16 +100,18 @@ class HomeController extends Controller
             ];
         });
         
-        // Get discounted products for the dedicated section
-        $discountedProducts = Product::with(['category', 'discount'])
-            ->whereHas('discount', function($query) {
+        // Get DISCOUNTED PRODUCTS (ACTIVE DISCOUNTS ONLY)
+        $discountedProducts = Product::with(['category', 'discount', 'user'])
+            ->whereHas('discount', function($query) use ($now) {
                 $query->where('status', 'active')
-                      ->where('end_date', '>', now());
+                      ->where('start_date', '<=', $now)
+                      ->where('end_date', '>', $now);
             })
             ->where('stock', '>', 0)
+            ->orderBy('created_at', 'desc')
             ->limit(12)
             ->get()
-            ->map(function ($product) {
+            ->map(function ($product) use ($now) {
                 $productData = [
                     'product_id' => $product->product_id,
                     'name' => $product->name,
@@ -108,38 +123,99 @@ class HomeController extends Controller
                     'reference' => $product->reference,
                     'created_at' => $product->created_at,
                     'user_id' => $product->user_id,
+                    'views' => $product->views ?? 0,
+                    'sold_count' => $product->sold_count ?? 0,
+                    // VENDOR DATA WITH RATING
+                    'vendor' => $product->user ? [
+                        'id' => $product->user->id,
+                        'name' => $product->user->full_name,
+                        'average_rating' => number_format($product->user->average_rating ?? 0, 1),
+                        'total_ratings' => $product->user->total_ratings ?? 0,
+                        'total_sold' => $product->user->total_sold ?? 0,
+                        'rating_stars' => $product->user->rating_stars,
+                        'rating_percentage' => $product->user->rating_percentage,
+                        'is_verified' => $product->user->is_verified,
+                        'formatted_rating' => $product->user->formatted_rating
+                    ] : null
                 ];
                 
-                if ($product->discount && $product->discount->status === 'active') {
+                if ($product->discount) {
                     $discountAmount = floatval($product->discount->discount_amount);
                     $originalPrice = floatval($product->price);
                     $discountedPrice = $originalPrice - ($originalPrice * $discountAmount / 100);
                     
-                    // Add discount data directly to product array
                     $productData['discount_percent'] = $discountAmount;
                     $productData['discount_name'] = $product->discount->discount_name;
                     $productData['discounted_price'] = $discountedPrice;
+                    $productData['discount_status'] = $product->discount->status;
+                    $productData['discount_start_date'] = $product->discount->start_date;
+                    $productData['discount_end_date'] = $product->discount->end_date;
+                    $productData['is_discounted'] = true;
                 }
                 
                 return $productData;
             });
         
+        // Get TOP RATED VENDORS for sidebar
+        $topRatedVendors = User::where('is_verified', true)
+            ->where('total_ratings', '>', 0)
+            ->orderBy('average_rating', 'desc')
+            ->orderBy('total_ratings', 'desc')
+            ->limit(5)
+            ->get()
+            ->map(function ($vendor) {
+                return [
+                    'id' => $vendor->id,
+                    'name' => $vendor->full_name,
+                    'average_rating' => number_format($vendor->average_rating ?? 0, 1),
+                    'total_ratings' => $vendor->total_ratings ?? 0,
+                    'total_sold' => $vendor->total_sold ?? 0,
+                    'profile_picture' => $vendor->profile_picture_url,
+                    'rating_stars' => $vendor->rating_stars,
+                    'formatted_rating' => $vendor->formatted_rating
+                ];
+            });
+        
+        // Get BEST SELLING VENDORS
+        $bestSellingVendors = User::where('is_verified', true)
+            ->orderBy('total_sold', 'desc')
+            ->limit(5)
+            ->get()
+            ->map(function ($vendor) {
+                return [
+                    'id' => $vendor->id,
+                    'name' => $vendor->full_name,
+                    'total_sold' => $vendor->total_sold ?? 0,
+                    'average_rating' => number_format($vendor->average_rating ?? 0, 1),
+                    'total_ratings' => $vendor->total_ratings ?? 0,
+                    'profile_picture' => $vendor->profile_picture_url
+                ];
+            });
+        
         return Inertia::render('HomePage', [
-            'products' => $products,
+            // REGULAR products (no active discounts)
+            'products' => $regularProducts,
             'categories' => $categories,
-            // PASS DISCOUNTED PRODUCTS SEPARATELY
+            // DISCOUNTED products (active discounts only)
             'discounted_products' => $discountedProducts,
-            // PASS SEARCH AND CATEGORY TO THE FRONTEND
+            // Search and category filters
             'search' => $searchTerm,
             'category' => $categoryName,
+            // Vendor stats
+            'top_rated_vendors' => $topRatedVendors,
+            'best_selling_vendors' => $bestSellingVendors,
             'stats' => [
                 'total_products' => Product::count(),
                 'in_stock' => Product::where('stock', '>', 0)->count(),
                 'total_categories' => Category::count(),
                 'discounted_products' => $discountedProducts->count(),
+                'regular_products' => $regularProducts->count(),
                 'active_discounts' => Discount::where('status', 'active')
-                    ->where('end_date', '>', now())
+                    ->where('start_date', '<=', $now)
+                    ->where('end_date', '>', $now)
                     ->count(),
+                'total_vendors' => User::where('is_verified', true)->count(),
+                'vendors_with_ratings' => User::where('total_ratings', '>', 0)->count(),
             ],
             'flash' => [
                 'success' => session('success'),
@@ -148,29 +224,25 @@ class HomeController extends Controller
         ]);
     }
     
-    // Add this new method for recently viewed API
     public function getRecentlyViewed(Request $request)
     {
         if (!Auth::check()) {
             return response()->json([]);
         }
         
-        // Get recently viewed from session or database
         $recentlyViewed = session()->get('recently_viewed', []);
         
         if (empty($recentlyViewed)) {
             return response()->json([]);
         }
         
-        // Get products from the recently viewed IDs
-        $productIds = array_slice($recentlyViewed, 0, 10); // Limit to 10
+        $productIds = array_slice($recentlyViewed, 0, 10);
         
-        $products = Product::with(['category'])
+        $products = Product::with(['category', 'user'])
             ->whereIn('product_id', $productIds)
             ->where('stock', '>', 0)
             ->get()
             ->map(function ($product) use ($recentlyViewed) {
-                // Find the timestamp for this product
                 $viewedAt = null;
                 foreach ($recentlyViewed as $item) {
                     if ($item['product_id'] == $product->product_id) {
@@ -187,6 +259,13 @@ class HomeController extends Controller
                     'category_id' => $product->category_id,
                     'stock' => $product->stock,
                     'viewed_at' => $viewedAt,
+                    'sold_count' => $product->sold_count ?? 0,
+                    'vendor' => $product->user ? [
+                        'name' => $product->user->full_name,
+                        'average_rating' => number_format($product->user->average_rating ?? 0, 1),
+                        'total_ratings' => $product->user->total_ratings ?? 0,
+                        'rating_stars' => $product->user->rating_stars
+                    ] : null
                 ];
             });
         
@@ -195,8 +274,15 @@ class HomeController extends Controller
     
     public function search(Request $request)
     {
-        $query = Product::with(['category', 'discount'])
-            ->where('stock', '>', 0);
+        $now = Carbon::now();
+        
+        $query = Product::with(['category', 'discount', 'user'])
+            ->where('stock', '>', 0)
+            ->whereDoesntHave('discount', function ($q) use ($now) {
+                $q->where('status', 'active')
+                  ->where('start_date', '<=', $now)
+                  ->where('end_date', '>', $now);
+            });
         
         if ($request->has('q') && $request->q) {
             $searchTerm = $request->q;
@@ -224,11 +310,18 @@ class HomeController extends Controller
     
     public function categoryProducts($categorySlug)
     {
+        $now = Carbon::now();
+        
         $category = Category::where('slug', $categorySlug)->firstOrFail();
         
-        $products = Product::with(['category', 'discount'])
+        $products = Product::with(['category', 'discount', 'user'])
             ->where('category_id', $category->category_id)
             ->where('stock', '>', 0)
+            ->whereDoesntHave('discount', function ($q) use ($now) {
+                $q->where('status', 'active')
+                  ->where('start_date', '<=', $now)
+                  ->where('end_date', '>', $now);
+            })
             ->paginate(12);
         
         return Inertia::render('CategoryPage', [
@@ -237,13 +330,15 @@ class HomeController extends Controller
         ]);
     }
     
-    // NEW METHOD: Get discounted products
     public function discountedProducts()
     {
-        $products = Product::with(['category', 'discount'])
-            ->whereHas('discount', function($query) {
+        $now = Carbon::now();
+        
+        $products = Product::with(['category', 'discount', 'user'])
+            ->whereHas('discount', function($query) use ($now) {
                 $query->where('status', 'active')
-                      ->where('end_date', '>', now());
+                      ->where('start_date', '<=', $now)
+                      ->where('end_date', '>', $now);
             })
             ->where('stock', '>', 0)
             ->paginate(12);

@@ -239,6 +239,7 @@ class ShipmentController extends Controller
     
     /**
      * Update order status
+     * ✅ FIXED: Removed verified_at check - ANY VENDOR CAN UPDATE STATUS
      */
     public function updateStatus(Request $request, $id)
     {
@@ -249,18 +250,18 @@ class ShipmentController extends Controller
             return redirect()->back();
         }
         
-        // Check if user is verified vendor
-        if (!$user->verified_at) {
-            Session::flash('error', 'Only verified vendors can update order status.');
-            return redirect()->back();
-        }
+        // ✅ REMOVED THE VERIFICATION CHECK - VENDORS DON'T NEED TO BE VERIFIED TO UPDATE STATUS
+        // if (!$user->verified_at) {
+        //     Session::flash('error', 'Only verified vendors can update order status.');
+        //     return redirect()->back();
+        // }
         
         $shipment = Shipment::findOrFail($id);
         
         // Check if user is vendor for this shipment
         $product = Product::where('product_id', $shipment->product_id)->first();
         if (!$product || $product->user_id != $user->id) {
-            Session::flash('error', 'Unauthorized action.');
+            Session::flash('error', 'Unauthorized action. You do not own this product.');
             return redirect()->back();
         }
 
@@ -274,6 +275,12 @@ class ShipmentController extends Controller
             return redirect()->back();
         }
 
+        // Prevent updating cancelled orders
+        if ($shipment->status === 'cancelled') {
+            Session::flash('error', 'Cannot update status of cancelled orders.');
+            return redirect()->back();
+        }
+
         $shipment->update(['status' => $request->status]);
         
         // Update payment when delivered
@@ -281,6 +288,16 @@ class ShipmentController extends Controller
             $payment = Payment::find($shipment->payment_id);
             if ($payment) {
                 $payment->update(['status' => 'completed']);
+            }
+            
+            // ✅ Update vendor stats when order is delivered
+            if ($shipment->vendor) {
+                $shipment->vendor->incrementSoldCount($shipment->quantity);
+            }
+            
+            // ✅ Update product sold count
+            if ($shipment->product) {
+                $shipment->product->incrementSoldCount($shipment->quantity);
             }
         }
         

@@ -29,6 +29,10 @@ class User extends Authenticatable
         'remember_token',
         'otp',              
         'otp_expires_at',
+        'average_rating',
+        'total_ratings',
+        'total_sold',
+        'total_products'
     ];
 
     /**
@@ -49,7 +53,9 @@ class User extends Authenticatable
     protected $appends = [
         'profile_picture_url',
         'is_identity_verified',
-        'has_pending_verification'
+        'has_pending_verification',
+        'rating_stars',
+        'rating_percentage'
     ];
 
     /**
@@ -64,7 +70,117 @@ class User extends Authenticatable
             'verified_at' => 'datetime',
             'password' => 'hashed',
             'is_verified' => 'boolean',
+            'average_rating' => 'float',
+            'total_ratings' => 'integer',
+            'total_sold' => 'integer',
+            'total_products' => 'integer'
         ];
+    }
+
+    // ============================================
+    // RATING SYSTEM - NEW METHODS
+    // ============================================
+    
+    /**
+     * Get all ratings received as vendor
+     */
+    public function receivedRatings()
+    {
+        return $this->hasMany(VendorRating::class, 'vendor_id');
+    }
+
+    /**
+     * Get all ratings given as customer
+     */
+    public function givenRatings()
+    {
+        return $this->hasMany(VendorRating::class, 'customer_id');
+    }
+
+    /**
+     * Check if user has rated a specific vendor for an order
+     */
+    public function hasRatedOrder($orderId, $vendorId)
+    {
+        return VendorRating::where('customer_id', $this->id)
+            ->where('order_id', $orderId)
+            ->where('vendor_id', $vendorId)
+            ->exists();
+    }
+
+    /**
+     * Get rating for a specific order
+     */
+    public function getRatingForOrder($orderId, $vendorId)
+    {
+        return VendorRating::where('customer_id', $this->id)
+            ->where('order_id', $orderId)
+            ->where('vendor_id', $vendorId)
+            ->first();
+    }
+
+    /**
+     * Calculate and update vendor's average rating
+     */
+    public function updateRatingStats()
+    {
+        $stats = VendorRating::where('vendor_id', $this->id)
+            ->where('is_approved', true)
+            ->selectRaw('AVG(rating) as avg_rating, COUNT(*) as total')
+            ->first();
+
+        $this->average_rating = round($stats->avg_rating ?? 0, 1);
+        $this->total_ratings = $stats->total ?? 0;
+        $this->save();
+
+        return $this;
+    }
+
+    /**
+     * Increment total sold count
+     */
+    public function incrementSoldCount($quantity = 1)
+    {
+        $this->total_sold = ($this->total_sold ?? 0) + $quantity;
+        $this->save();
+    }
+
+    /**
+     * Get rating stars for display
+     */
+    public function getRatingStarsAttribute()
+    {
+        $rating = $this->average_rating ?? 0;
+        $fullStars = floor($rating);
+        $halfStar = ($rating - $fullStars) >= 0.5;
+        $emptyStars = 5 - $fullStars - ($halfStar ? 1 : 0);
+
+        $stars = str_repeat('⭐', $fullStars);
+        $stars .= $halfStar ? '✨' : '';
+        $stars .= str_repeat('☆', $emptyStars);
+        
+        return $stars;
+    }
+
+    /**
+     * Get rating as percentage
+     */
+    public function getRatingPercentageAttribute()
+    {
+        return ($this->average_rating ?? 0) * 20;
+    }
+
+    /**
+     * Get formatted rating with total
+     */
+    public function getFormattedRatingAttribute()
+    {
+        if ($this->total_ratings === 0) {
+            return 'No ratings yet';
+        }
+        
+        return number_format($this->average_rating, 1) . ' (' . $this->total_ratings . ' ' . 
+               ($this->total_ratings === 1 ? 'rating' : 'ratings') . ')';
     }
 
     // ============================================
@@ -88,7 +204,6 @@ class User extends Authenticatable
 
     /**
      * Get is_identity_verified attribute for frontend
-     * This is for vendor-specific verification
      */
     public function getIsIdentityVerifiedAttribute(): bool
     {
@@ -105,7 +220,6 @@ class User extends Authenticatable
 
     /**
      * Check if user is verified (general verification)
-     * This checks the is_verified field in users table
      */
     public function isVerified(): bool
     {
@@ -117,8 +231,51 @@ class User extends Authenticatable
      */
     public function canSell(): bool
     {
-        // This can be removed if you don't have vendor system
-        return false;
+        return $this->isVerified();
+    }
+
+    // ============================================
+    // PRODUCT RELATIONSHIPS
+    // ============================================
+
+    /**
+     * Get all products by this user
+     */
+    public function products()
+    {
+        return $this->hasMany(Product::class, 'user_id');
+    }
+
+    /**
+     * Get active products count
+     */
+    public function updateProductCount()
+    {
+        $this->total_products = $this->products()
+            ->where('status', 'active')
+            ->where('stock', '>', 0)
+            ->count();
+        $this->save();
+    }
+
+    // ============================================
+    // ORDER RELATIONSHIPS
+    // ============================================
+
+    /**
+     * Get orders as customer
+     */
+    public function orders()
+    {
+        return $this->hasMany(Shipment::class, 'user_id');
+    }
+
+    /**
+     * Get orders as vendor
+     */
+    public function sales()
+    {
+        return $this->hasMany(Shipment::class, 'vendor_id');
     }
 
     // ============================================
@@ -142,17 +299,11 @@ class User extends Authenticatable
     // ACCOUNT HELPERS
     // ============================================
 
-    /**
-     * Check if user has bank account set
-     */
     public function hasBankAccount(): bool
     {
         return !empty($this->account_number);
     }
 
-    /**
-     * Get masked account number (for display)
-     */
     public function getMaskedAccountNumberAttribute(): string
     {
         if (!$this->account_number) {
@@ -171,54 +322,55 @@ class User extends Authenticatable
     // QUERY SCOPES
     // ============================================
 
-    /**
-     * Scope for verified users
-     */
     public function scopeVerified($query)
     {
         return $query->where('is_verified', true)
                     ->whereNotNull('verified_at');
     }
 
-    /**
-     * Scope for users with national ID
-     */
     public function scopeHasNationalId($query)
     {
         return $query->whereNotNull('national_id');
     }
 
-    /**
-     * Scope for users with bank account
-     */
     public function scopeHasBankAccount($query)
     {
         return $query->whereNotNull('account_number');
+    }
+
+    public function scopeHasRatings($query)
+    {
+        return $query->where('total_ratings', '>', 0);
+    }
+
+    public function scopeTopRated($query, $limit = 10)
+    {
+        return $query->where('total_ratings', '>', 0)
+                    ->orderBy('average_rating', 'desc')
+                    ->orderBy('total_ratings', 'desc')
+                    ->limit($limit);
+    }
+
+    public function scopeBestSellers($query, $limit = 10)
+    {
+        return $query->orderBy('total_sold', 'desc')
+                    ->limit($limit);
     }
 
     // ============================================
     // STATISTICS & REPORTING
     // ============================================
 
-    /**
-     * Get user registration date in human-readable format
-     */
     public function getRegistrationDateAttribute(): string
     {
         return $this->created_at->format('F j, Y');
     }
 
-    /**
-     * Get user age (based on registration)
-     */
     public function getAccountAgeAttribute(): string
     {
         return $this->created_at->diffForHumans();
     }
 
-    /**
-     * Check if user is new (registered within last 7 days)
-     */
     public function getIsNewUserAttribute(): bool
     {
         return $this->created_at->gt(now()->subDays(7));

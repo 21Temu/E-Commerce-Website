@@ -148,7 +148,7 @@
                   <i class="fas fa-user-circle fa-2x me-3" :class="isDarkMode ? 'text-light' : 'text-primary'"></i>
                   <div>
                     <h5 class="card-title mb-0" :class="isDarkMode ? 'text-white' : ''">Payment & Shipping Details</h5>
-                    <p class="card-text small mb-0" :class="isDarkMode ? 'text-light' : 'text-muted'">Fill in your information to complete the order</p>
+                    <p class="card-text small mb-0" :class="isDarkMode ? 'text-light' : 'text-muted'">Fill in your information to complete the order </p>
                   </div>
                 </div>
               </div>
@@ -286,7 +286,9 @@
                       Shipping Address
                     </h6>
                     <div class="mb-3">
-                      <label for="shipment_address" class="form-label required" :class="isDarkMode ? 'text-light' : ''">Complete Address</label>
+                      <label for="shipment_address" class="form-label required" :class="isDarkMode ? 'text-light' : ''">Complete Address
+                        <br><h5>please fill your Country, Region, Zone and City carefully for succesful delivery</h5>
+                      </label>
                       <div class="input-group">
                         <span class="input-group-text" :class="isDarkMode ? 'dark-input-group' : ''">
                           <i class="fas fa-home"></i>
@@ -297,7 +299,8 @@
                           rows="4"
                           class="form-control form-control-lg"
                           :class="isDarkMode ? 'dark-input' : ''"
-                          placeholder="Enter your complete shipping address including postal code, city, and state"
+                          placeholder="Example ;- Ethiopia , Amhara , East Gojjam , Debre Markos 
+                                       you will recieve the product in your city post office."
                           required
                         ></textarea>
                         <div class="invalid-feedback">
@@ -508,43 +511,6 @@
                 </div>
                 <div class="toast-body">
                   {{ notification.message }}
-                </div>
-              </div>
-            </div>
-
-            <!-- Support Info -->
-            <div class="mt-4 text-center">
-              <div class="card" :class="isDarkMode ? 'bg-dark-secondary border-light' : 'border-0 bg-light'">
-                <div class="card-body" :class="isDarkMode ? 'dark-card-body' : ''">
-                  <div class="row">
-                    <div class="col-md-4 mb-3 mb-md-0">
-                      <div class="d-flex align-items-center justify-content-center">
-                        <i class="fas fa-headset fa-2x me-3" :class="isDarkMode ? 'text-light' : 'text-primary'"></i>
-                        <div class="text-start">
-                          <h6 class="mb-0" :class="isDarkMode ? 'text-white' : ''">24/7 Support</h6>
-                          <small :class="isDarkMode ? 'text-light' : 'text-muted'">We're here to help</small>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="col-md-4 mb-3 mb-md-0">
-                      <div class="d-flex align-items-center justify-content-center">
-                        <i class="fas fa-shield-alt fa-2x me-3" :class="isDarkMode ? 'text-light' : 'text-success'"></i>
-                        <div class="text-start">
-                          <h6 class="mb-0" :class="isDarkMode ? 'text-white' : ''">Secure Payment</h6>
-                          <small :class="isDarkMode ? 'text-light' : 'text-muted'">SSL Protected</small>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="col-md-4">
-                      <div class="d-flex align-items-center justify-content-center">
-                        <i class="fas fa-truck-fast fa-2x me-3" :class="isDarkMode ? 'text-light' : 'text-info'"></i>
-                        <div class="text-start">
-                          <h6 class="mb-0" :class="isDarkMode ? 'text-white' : ''">Fast Delivery</h6>
-                          <small :class="isDarkMode ? 'text-light' : 'text-muted'">3-5 Business Days</small>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
@@ -815,7 +781,7 @@ const validateQuantity = () => {
   
   if (productData.stock && productData.quantity > productData.stock) {
     productData.quantity = productData.stock
-    showNotification(`Maximum available stock is ${productData.stock}`, 'warning')
+    showNotification(`Maximum available stock is ${productData.stock} you can order ${productData.stock} quantity`, 'warning')
   }
   
   form.amount = calculatedAmount.value

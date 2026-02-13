@@ -2,7 +2,7 @@
   <AppLayout>
     <!-- Premium E-commerce Homepage -->
     <div class="premium-ecommerce">
-      <!-- Hero Section with Background Images -->
+      <!-- Hero Section -->
       <section class="fullscreen-hero position-relative overflow-hidden">
         <!-- Fullscreen Hero Slider -->
         <div class="hero-slider-fullscreen">
@@ -14,9 +14,7 @@
                 class="carousel-item"
                 :class="{ active: index === 0 }"
               >
-                <!-- Background Image Container -->
                 <div class="hero-background">
-                  <!-- Background Image -->
                   <div 
                     class="bg-image"
                     :style="{ 
@@ -26,38 +24,26 @@
                       backgroundRepeat: 'no-repeat'
                     }"
                   ></div>
-                  
-                  <!-- Dark Overlay with Blur -->
                   <div class="hero-overlay-dark"></div>
                 </div>
               </div>
             </div>
             
-            <!-- Hero Content - Outside carousel items -->
+            <!-- Hero Content -->
             <div class="hero-content position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center">
               <div class="container">
                 <div class="row justify-content-center">
                   <div class="col-lg-8 col-xl-7 text-center text-lg-start">
-                    <!-- Premium Badge -->
-                    <!-- <div class="premium-badge mb-4">
-                      <span class="badge-premium">
-                        <i class="fas fa-gem me-2"></i>Premium Collection
-                      </span>
-                    </div> -->
-                    
-                    <!-- Main Heading -->
                     <h1 class="display-1 fw-bold mb-4 text-light">
-                      Discover <span class="text-gradient-gold">Luxury</span><br>
+                      Discover <span class="text-gradient-gold">Premium</span><br>
                       <span class="text-primary">Shopping</span>
                     </h1>
                     
-                    <!-- Description -->
                     <p class="lead fs-4 mb-5 text-light">
-                      Curated selection of premium products from top brands worldwide. 
-                      Experience shopping redefined.
+                      Curated selection of products from top-rated vendors. 
+                      Shop with confidence from verified sellers.
                     </p>
                     
-                    <!-- CTA Buttons -->
                     <div class="hero-buttons d-flex flex-wrap gap-4 justify-content-center justify-content-lg-start">
                       <button
                         @click="scrollToProducts"
@@ -77,30 +63,6 @@
                         View Offers
                       </button>
                     </div>
-                    
-                    <!-- Hero Stats - Removed numbers, simplified -->
-                    <!-- <div class="hero-stats mt-5 pt-4">
-                      <div class="row g-4">
-                        <div class="col-4 col-md-3">
-                          <div class="stat-card">
-                            <h3 class="stat-number text-gold fw-bold">Premium</h3>
-                            <p class="stat-label text-light mb-0">Products</p>
-                          </div>
-                        </div>
-                        <div class="col-4 col-md-3">
-                          <div class="stat-card">
-                            <h3 class="stat-number text-gold fw-bold">Trusted</h3>
-                            <p class="stat-label text-light mb-0">Sellers</p>
-                          </div>
-                        </div>
-                        <div class="col-4 col-md-3">
-                          <div class="stat-card">
-                            <h3 class="stat-number text-gold fw-bold">Reliable</h3>
-                            <p class="stat-label text-light mb-0">Delivery</p>
-                          </div>
-                        </div>
-                      </div>
-                    </div> -->
                   </div>
                 </div>
               </div>
@@ -118,7 +80,6 @@
               </span>
             </button>
             
-            <!-- Carousel Indicators -->
             <div class="carousel-indicators-custom">
               <div class="indicators-container">
                 <button 
@@ -136,11 +97,83 @@
           </div>
         </div>
         
-        <!-- Scroll Down Indicator -->
         <div class="scroll-down-indicator">
           <a href="#recently-viewed" @click.prevent="scrollToRecentlyViewed">
             <i class="fas fa-chevron-down"></i>
           </a>
+        </div>
+      </section>
+
+      <!-- TOP RATED VENDORS - NEW SECTION -->
+      <section class="top-vendors-section py-5" v-if="topRatedVendors.length > 0">
+        <div class="container">
+          <div class="section-header mb-5">
+            <div class="row align-items-center">
+              <div class="col-md-8">
+                <div class="d-flex align-items-center">
+                  <div class="section-icon-wrapper me-3">
+                    <div class="section-icon bg-gradient-warning">
+                      <i class="fas fa-crown"></i>
+                    </div>
+                  </div>
+                  <div>
+                    <h2 class="section-title mb-2">
+                      Top Rated <span class="text-gradient-warning">Vendors</span>
+                    </h2>
+                    <p class="section-subtitle text-muted mb-0">
+                      Highest rated sellers on our platform
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4 text-md-end">
+                <span class="badge bg-warning text-dark px-3 py-2">
+                  <i class="fas fa-star me-1"></i> Verified Sellers
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-4">
+            <div 
+              v-for="vendor in topRatedVendors" 
+              :key="vendor.id"
+              class="col-6 col-md-4 col-lg-2-4"
+            >
+              <div class="vendor-card">
+                <div class="vendor-avatar">
+                  <img 
+                    :src="vendor.profile_picture || 'https://placehold.co/100x100/2563eb/ffffff?text=Vendor'" 
+                    :alt="vendor.name"
+                    class="avatar-img"
+                  >
+                  <div class="verified-badge" v-if="vendor.is_verified">
+                    <i class="fas fa-check-circle"></i>
+                  </div>
+                </div>
+                <h6 class="vendor-name">{{ vendor.name }}</h6>
+                <div class="vendor-rating">
+                  <div class="stars">
+                    <span v-for="star in 5" :key="star" class="star">
+                      <i :class="star <= Math.round(vendor.average_rating) ? 'fas fa-star text-warning' : 'far fa-star text-muted'"></i>
+                    </span>
+                  </div>
+                  <span class="rating-text">{{ vendor.average_rating }}</span>
+                </div>
+                <div class="vendor-stats">
+                  <span class="stat">
+                    <i class="fas fa-star"></i> {{ vendor.total_ratings }} ratings
+                  </span>
+                  <span class="stat ms-2">
+                    <i class="fas fa-box"></i> {{ vendor.total_sold }} sold
+                  </span>
+                </div>
+                <button @click="filterByVendor(vendor.id)" class="btn-view-shop">
+                  View Shop <i class="fas fa-arrow-right ms-1"></i>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -168,7 +201,6 @@
               </div>
               <div class="col-md-4">
                 <div class="d-flex justify-content-md-end align-items-center gap-3">
-                  <!-- Navigation Buttons -->
                   <div class="navigation-buttons">
                     <button 
                       @click="scrollRecentlyViewed('left')" 
@@ -188,7 +220,6 @@
                     </button>
                   </div>
                   
-                  <!-- Clear Button -->
                   <button
                     @click="clearRecentlyViewed"
                     class="btn-clear"
@@ -202,7 +233,6 @@
             </div>
           </div>
 
-          <!-- Recently Viewed Products -->
           <div v-if="recentlyViewedProducts.length > 0" class="position-relative">
             <div 
               class="recently-viewed-container"
@@ -216,7 +246,6 @@
                   class="recently-viewed-card"
                 >
                   <div class="card product-card premium-hover">
-                    <!-- Product Image -->
                     <div class="product-image-container">
                       <div class="image-wrapper">
                         <img
@@ -227,7 +256,6 @@
                           @click="goToProductPage(product)"
                         />
                         
-                        <!-- Quick Actions Overlay -->
                         <div class="quick-actions">
                           <button
                             @click.stop="toggleWishlist(product)"
@@ -247,7 +275,6 @@
                           </button>
                         </div>
                         
-                        <!-- Status Badges -->
                         <div class="status-badges">
                           <span v-if="isProductOwner(product)" class="badge owner-badge">
                             <i class="fas fa-crown"></i> Yours
@@ -260,7 +287,6 @@
                           </span>
                         </div>
                         
-                        <!-- View Time -->
                         <div class="view-time">
                           <span class="time-badge">
                             <i class="fas fa-clock"></i>
@@ -270,12 +296,46 @@
                       </div>
                     </div>
 
-                    <!-- Product Info -->
                     <div class="card-body">
+                      <!-- VENDOR RATING - ADDED HERE -->
+                      <div class="vendor-info mb-2">
+                        <div class="d-flex align-items-center justify-content-between">
+                          <small class="vendor-name">
+                            <i class="fas fa-store me-1"></i>
+                            {{ product.vendor?.name || 'Vendor' }}
+                          </small>
+                          <span v-if="product.vendor?.is_verified" class="verified-badge-small">
+                            <i class="fas fa-check-circle text-primary"></i>
+                          </span>
+                        </div>
+                        <div class="d-flex align-items-center mt-1">
+                          <div class="stars-small">
+                            <span v-for="star in 5" :key="star" class="star">
+                              <i :class="star <= Math.round(product.vendor?.average_rating || 0) ? 'fas fa-star text-warning' : 'far fa-star text-muted'"></i>
+                            </span>
+                          </div>
+                          <span class="rating-value ms-1 small fw-bold">
+                            {{ product.vendor?.average_rating || '0.0' }}
+                          </span>
+                          <span class="rating-count ms-1 small text-muted">
+                            ({{ product.vendor?.total_ratings || 0 }})
+                          </span>
+                        </div>
+                      </div>
+
                       <h6 class="product-title" @click="goToProductPage(product)">
                         {{ product.name }}
                       </h6>
-                      <div class="product-price">
+                      
+                      <!-- SOLD COUNT - ADDED HERE -->
+                      <div class="sold-info mt-1">
+                        <small class="text-muted">
+                          <i class="fas fa-shopping-bag me-1"></i>
+                          {{ product.sold_count || 0 }} sold
+                        </small>
+                      </div>
+
+                      <div class="product-price mt-2">
                         <span class="price-current">{{ formatPrice(product.price) }} ETB</span>
                       </div>
                     </div>
@@ -284,7 +344,6 @@
               </div>
             </div>
             
-            <!-- Scroll Progress -->
             <div class="scroll-progress mt-4">
               <div class="progress-track">
                 <div 
@@ -295,7 +354,6 @@
             </div>
           </div>
 
-          <!-- Empty State -->
           <div v-else class="empty-state text-center py-5">
             <div class="empty-icon mb-4">
               <i class="fas fa-eye-slash fa-4x text-muted"></i>
@@ -328,7 +386,6 @@
             </p>
           </div>
 
-          <!-- Discounted Products Grid -->
           <div v-if="discountedProducts.length > 0" class="row g-4">
             <div
               v-for="product in discountedProducts"
@@ -336,14 +393,12 @@
               class="col-6 col-md-4 col-lg-3"
             >
               <div class="card product-card discount-card">
-                <!-- Discount Badge -->
                 <div class="discount-ribbon">
                   <span class="ribbon-text">
                     -{{ product.discount_percent }}%
                   </span>
                 </div>
 
-                <!-- Product Image -->
                 <div class="product-image-container">
                   <img
                     :src="getProductImage(product.image)"
@@ -353,7 +408,6 @@
                     @click="goToProductPage(product)"
                   />
                   
-                  <!-- Quick Actions -->
                   <div class="quick-actions">
                     <button
                       @click.stop="toggleWishlist(product)"
@@ -374,8 +428,30 @@
                   </div>
                 </div>
 
-                <!-- Product Info -->
                 <div class="card-body">
+                  <!-- VENDOR RATING - ADDED HERE -->
+                  <div class="vendor-info mb-2">
+                    <div class="d-flex align-items-center">
+                      <small class="vendor-name">
+                        <i class="fas fa-store me-1"></i>
+                        {{ product.vendor?.name || 'Vendor' }}
+                      </small>
+                      <span v-if="product.vendor?.is_verified" class="verified-badge-small ms-1">
+                        <i class="fas fa-check-circle text-primary"></i>
+                      </span>
+                    </div>
+                    <div class="d-flex align-items-center mt-1">
+                      <div class="stars-small">
+                        <span v-for="star in 5" :key="star" class="star">
+                          <i :class="star <= Math.round(product.vendor?.average_rating || 0) ? 'fas fa-star text-warning' : 'far fa-star text-muted'"></i>
+                        </span>
+                      </div>
+                      <span class="rating-value ms-1 small fw-bold">
+                        {{ product.vendor?.average_rating || '0.0' }}
+                      </span>
+                    </div>
+                  </div>
+
                   <div class="discount-name mb-2">
                     <span class="badge-discount">
                       {{ product.discount_name }}
@@ -384,6 +460,15 @@
                   <h6 class="product-title" @click="goToProductPage(product)">
                     {{ product.name }}
                   </h6>
+                  
+                  <!-- SOLD COUNT - ADDED HERE -->
+                  <div class="sold-info mt-1">
+                    <small class="text-muted">
+                      <i class="fas fa-shopping-bag me-1"></i>
+                      {{ product.sold_count || 0 }} sold
+                    </small>
+                  </div>
+
                   <div class="price-container">
                     <span class="price-original">{{ formatPrice(product.price) }} ETB</span>
                     <span class="price-discounted">{{ formatPrice(product.discounted_price) }} ETB</span>
@@ -393,7 +478,6 @@
             </div>
           </div>
 
-          <!-- Empty State -->
           <div v-else class="text-center py-5">
             <div class="empty-icon mb-4">
               <i class="fas fa-percent fa-4x text-muted"></i>
@@ -402,6 +486,64 @@
             <p class="text-muted mb-4">
               Check back soon for exclusive offers
             </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- BEST SELLING VENDORS - NEW SECTION -->
+      <section class="best-sellers-section py-5 bg-light" v-if="bestSellingVendors.length > 0">
+        <div class="container">
+          <div class="section-header mb-5">
+            <div class="row align-items-center">
+              <div class="col-12 text-center">
+                <div class="section-badge mb-3">
+                  <span class="badge-seller">
+                    <i class="fas fa-trophy"></i> BEST SELLERS
+                  </span>
+                </div>
+                <h2 class="section-title mb-3">
+                  Most <span class="text-gradient-primary">Popular</span> Vendors
+                </h2>
+                <p class="section-subtitle text-muted">
+                  Our top sellers with the highest sales volume
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-4">
+            <div 
+              v-for="vendor in bestSellingVendors" 
+              :key="vendor.id"
+              class="col-6 col-md-4 col-lg-2-4"
+            >
+              <div class="seller-card text-center">
+                <div class="seller-rank">
+                  <span class="rank-badge">{{ vendor.rank || 1 }}</span>
+                </div>
+                <div class="seller-avatar">
+                  <img 
+                    :src="vendor.profile_picture || 'https://placehold.co/100x100/10b981/ffffff?text=Seller'" 
+                    :alt="vendor.name"
+                    class="avatar-img"
+                  >
+                </div>
+                <h6 class="seller-name">{{ vendor.name }}</h6>
+                <div class="seller-rating small">
+                  <span class="stars">
+                    <span v-for="star in 5" :key="star">
+                      <i :class="star <= Math.round(vendor.average_rating) ? 'fas fa-star text-warning' : 'far fa-star text-muted'"></i>
+                    </span>
+                  </span>
+                  <span class="ms-1">({{ vendor.total_ratings || 0 }})</span>
+                </div>
+                <div class="seller-stats mt-2">
+                  <span class="badge bg-success text-white">
+                    <i class="fas fa-box me-1"></i> {{ vendor.total_sold || 0 }} sold
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -416,9 +558,9 @@
                   {{ selectedCategory ? selectedCategory : 'All Products' }}
                   <span v-if="searchTerm" class="text-primary">: "{{ searchTerm }}"</span>
                 </h2>
-                <!-- <p class="section-subtitle text-muted mb-0">
-                  {{ filteredProducts.length }} premium products available
-                </p> -->
+                <p class="section-subtitle text-muted mb-0">
+                  {{ filteredProducts.length }} premium products from {{ vendorCount }} vendors
+                </p>
               </div>
               <div class="col-md-4">
                 <div class="sorting-tools">
@@ -447,7 +589,6 @@
             </div>
           </div>
 
-          <!-- Products Grid -->
           <div v-if="filteredProducts.length > 0" class="row g-4">
             <div
               v-for="product in paginatedProducts"
@@ -455,7 +596,6 @@
               class="col-6 col-md-4 col-lg-3"
             >
               <div class="card product-card product-card-grid">
-                <!-- Product Image -->
                 <div class="product-image-container">
                   <img
                     :src="getProductImage(product.image)"
@@ -465,7 +605,6 @@
                     @click="goToProductPage(product)"
                   />
                   
-                  <!-- Quick Actions -->
                   <div class="quick-actions">
                     <button
                       @click.stop="toggleWishlist(product)"
@@ -485,7 +624,6 @@
                     </button>
                   </div>
                   
-                  <!-- Status Badges -->
                   <div class="status-badges">
                     <span v-if="isProductOwner(product)" class="badge owner-badge">
                       <i class="fas fa-crown"></i> Yours
@@ -493,34 +631,76 @@
                     <span v-else-if="product.stock <= 0" class="badge out-of-stock-badge">
                       <i class="fas fa-times"></i> Sold Out
                     </span>
-                    <!-- <span v-else-if="product.stock < 10" class="badge low-stock-badge">
-                      <i class="fas fa-bolt"></i> Low Stock
-                    </span> -->
                     <span v-else-if="product.stock < 10" class="badge low-stock-badge">
-                            <i class="fas fa-bolt"></i> {{ product.stock }} Left
-                          </span>
+                      <i class="fas fa-bolt"></i> {{ product.stock }} Left
+                    </span>
                   </div>
                 </div>
 
-                <!-- Product Info -->
                 <div class="card-body">
-                  <!-- <div class="category-badge mb-2">
-                    <span class="badge-category">
-                      {{ getCategoryName(product.category_id) }}
-                    </span>
-                  </div> -->
+                  <!-- VENDOR RATING - DISPLAYED PROMINENTLY -->
+                  <div class="vendor-section mb-2">
+                    <div class="d-flex align-items-center justify-content-between">
+                      <div class="d-flex align-items-center">
+                        <i class="fas fa-store text-muted me-1 small"></i>
+                        <span class="vendor-name small fw-medium">
+                          {{ product.vendor?.name || 'Vendor' }}
+                        </span>
+                        <span v-if="product.vendor?.is_verified" class="verified-badge-small ms-1" title="Verified Vendor">
+                          <i class="fas fa-check-circle text-primary"></i>
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <!-- RATING STARS -->
+                    <div class="d-flex align-items-center mt-1">
+                      <div class="stars-container">
+                        <span v-for="star in 5" :key="star" class="star-icon">
+                          <i 
+                            :class="[
+                              star <= Math.round(product.vendor?.average_rating || 0) 
+                                ? 'fas fa-star text-warning' 
+                                : 'far fa-star text-muted'
+                            ]"
+                            style="font-size: 0.75rem;"
+                          ></i>
+                        </span>
+                      </div>
+                      <span class="rating-badge ms-1 fw-bold" style="font-size: 0.8rem;">
+                        {{ product.vendor?.average_rating || '0.0' }}
+                      </span>
+                      <span class="rating-count ms-1 text-muted" style="font-size: 0.7rem;">
+                        ({{ product.vendor?.total_ratings || 0 }})
+                      </span>
+                    </div>
+                  </div>
+
                   <h6 class="product-title" @click="goToProductPage(product)">
                     {{ product.name }}
                   </h6>
-                  <!-- <div class="product-price">
-                    <span class="price-current">{{ formatPrice(product.price) }} Birr</span>
-                  </div> -->
+                  
+                  <!-- SOLD COUNT & STOCK INFO -->
+                  <div class="product-meta d-flex justify-content-between align-items-center mt-2">
+                    <span class="sold-count small text-muted">
+                      <i class="fas fa-shopping-bag me-1"></i>
+                      {{ product.sold_count || 0 }} sold
+                    </span>
+                    <span v-if="product.stock > 0" class="stock-status small text-success">
+                      <i class="fas fa-check-circle me-1"></i>
+                      In Stock
+                    </span>
+                  </div>
+
+                  <div class="product-price mt-2 d-flex align-items-center justify-content-between">
+                    <span class="price-current fw-bold text-primary">
+                      {{ formatPrice(product.price) }} ETB
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Empty State -->
           <div v-else class="text-center py-5">
             <div class="empty-icon mb-4">
               <i class="fas fa-search fa-4x text-muted"></i>
@@ -589,6 +769,18 @@ import axios from 'axios'
 
 const page = usePage()
 
+// Props from controller
+const props = defineProps({
+  products: Array,
+  categories: Array,
+  discounted_products: Array,
+  search: String,
+  category: String,
+  top_rated_vendors: Array,
+  best_selling_vendors: Array,
+  stats: Object
+})
+
 // Refs
 const heroImages = ref([
   'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&h=700&fit=crop&q=80',
@@ -596,8 +788,8 @@ const heroImages = ref([
   'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1600&h=700&fit=crop&q=80'
 ])
 
-const searchTerm = ref(page.props.search || '')
-const selectedCategory = ref(page.props.category || '')
+const searchTerm = ref(props.search || '')
+const selectedCategory = ref(props.category || '')
 const sortBy = ref('newest')
 const currentPage = ref(1)
 const itemsPerPage = 12
@@ -618,7 +810,8 @@ const sortOptions = [
   { value: 'newest', label: 'Newest First', icon: 'fas fa-clock' },
   { value: 'price_low', label: 'Price: Low to High', icon: 'fas fa-arrow-up' },
   { value: 'price_high', label: 'Price: High to Low', icon: 'fas fa-arrow-down' },
-  { value: 'popular', label: 'Most Popular', icon: 'fas fa-fire' }
+  { value: 'popular', label: 'Most Popular', icon: 'fas fa-fire' },
+  { value: 'rating', label: 'Top Rated', icon: 'fas fa-star' }
 ]
 
 const notification = ref({
@@ -629,18 +822,26 @@ const notification = ref({
 })
 
 // Computed
-const categories = computed(() => page.props.categories || [])
-const products = computed(() => page.props.products || [])
-const discountedProducts = computed(() => {
-  if (page.props.discounted_products && Array.isArray(page.props.discounted_products)) {
-    return page.props.discounted_products
-  }
-  
-  if (!Array.isArray(products.value)) return []
-  
-  return products.value.filter(product => {
-    return product.discount_percent && product.discount_status === 'active'
+const categories = computed(() => props.categories || [])
+const products = computed(() => props.products || [])
+const discountedProducts = computed(() => props.discounted_products || [])
+const topRatedVendors = computed(() => props.top_rated_vendors || [])
+const bestSellingVendors = computed(() => {
+  const vendors = props.best_selling_vendors || []
+  return vendors.map((vendor, index) => ({
+    ...vendor,
+    rank: index + 1
+  }))
+})
+
+const vendorCount = computed(() => {
+  const vendorIds = new Set()
+  products.value.forEach(product => {
+    if (product.vendor?.id) {
+      vendorIds.add(product.vendor.id)
+    }
   })
+  return vendorIds.size
 })
 
 const user = computed(() => page.props.auth?.user || null)
@@ -669,12 +870,14 @@ const filteredProducts = computed(() => {
     const term = searchTerm.value.toLowerCase().trim()
     filtered = filtered.filter(product => {
       const categoryName = getCategoryName(product.category_id).toLowerCase()
+      const vendorName = product.vendor?.name?.toLowerCase() || ''
 
       return (
         product.name?.toLowerCase().includes(term) ||
         product.description?.toLowerCase().includes(term) ||
         product.reference?.toLowerCase().includes(term) ||
-        categoryName.includes(term)
+        categoryName.includes(term) ||
+        vendorName.includes(term)
       )
     })
   }
@@ -688,7 +891,14 @@ const filteredProducts = computed(() => {
       filtered.sort((a, b) => (parseFloat(b.price) || 0) - (parseFloat(a.price) || 0))
       break
     case 'popular':
-      filtered.sort((a, b) => (b.views || 0) - (a.views || 0))
+      filtered.sort((a, b) => (b.sold_count || 0) - (a.sold_count || 0))
+      break
+    case 'rating':
+      filtered.sort((a, b) => {
+        const ratingA = parseFloat(a.vendor?.average_rating || 0)
+        const ratingB = parseFloat(b.vendor?.average_rating || 0)
+        return ratingB - ratingA
+      })
       break
     case 'newest':
     default:
@@ -787,6 +997,11 @@ const clearFilters = () => {
   selectedCategory.value = ''
   currentPage.value = 1
   window.location.href = '/'
+}
+
+const filterByVendor = (vendorId) => {
+  // Implement vendor filter
+  window.location.href = `/vendor/${vendorId}/products`
 }
 
 const scrollToProducts = () => {
@@ -1124,32 +1339,6 @@ const loadCartData = async () => {
   }
 }
 
-const loadCartCount = async () => {
-  if (!user.value) return
-  
-  try {
-    const response = await axios.get('/api/cart/count')
-    window.dispatchEvent(new CustomEvent('cart-updated', {
-      detail: { cartCount: response.data.count || 0 }
-    }))
-  } catch (error) {
-    console.error('Error loading cart count:', error)
-  }
-}
-
-const loadWishlistCount = async () => {
-  if (!user.value) return
-  
-  try {
-    const response = await axios.get('/api/wishlist/count')
-    window.dispatchEvent(new CustomEvent('wishlist-updated', {
-      detail: { wishlistCount: response.data.count || 0 }
-    }))
-  } catch (error) {
-    console.error('Error loading wishlist count:', error)
-  }
-}
-
 onMounted(() => {
   // Initialize Bootstrap carousel
   if (window.bootstrap) {
@@ -1181,8 +1370,6 @@ onMounted(() => {
   if (user.value) {
     loadWishlistData()
     loadCartData()
-    loadCartCount()
-    loadWishlistCount()
   }
   
   // Update scroll position
@@ -1215,6 +1402,252 @@ const handleNavbarCategorySelect = (event) => {
 </script>
 
 <style scoped>
+/* ALL YOUR EXISTING STYLES PLUS NEW VENDOR/RATING STYLES BELOW */
+
+/* Vendor Cards */
+.top-vendors-section,
+.best-sellers-section {
+  background: var(--light);
+  transition: background-color 0.3s ease;
+}
+
+[data-theme="dark"] .top-vendors-section,
+[data-theme="dark"] .best-sellers-section {
+  background: var(--dark-bg);
+}
+
+.section-icon.bg-gradient-warning {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+
+.vendor-card,
+.seller-card {
+  background: white;
+  border-radius: 16px;
+  padding: 1.5rem;
+  text-align: center;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+  transition: all 0.3s ease;
+  border: 1px solid var(--medium-gray);
+  position: relative;
+  height: 100%;
+}
+
+[data-theme="dark"] .vendor-card,
+[data-theme="dark"] .seller-card {
+  background: var(--dark-card);
+  border-color: var(--dark-border);
+}
+
+.vendor-card:hover,
+.seller-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+  border-color: var(--gold);
+}
+
+.vendor-avatar,
+.seller-avatar {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 1rem;
+  position: relative;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--gold);
+}
+
+.verified-badge {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: var(--primary);
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  border: 2px solid white;
+}
+
+[data-theme="dark"] .verified-badge {
+  border-color: var(--dark-card);
+}
+
+.vendor-name,
+.seller-name {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: var(--dark);
+}
+
+[data-theme="dark"] .vendor-name,
+[data-theme="dark"] .seller-name {
+  color: var(--dark-text);
+}
+
+.vendor-rating {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.stars {
+  display: flex;
+  gap: 2px;
+}
+
+.rating-text {
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.vendor-stats {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1rem;
+  font-size: 0.8rem;
+  color: var(--dark-gray);
+}
+
+[data-theme="dark"] .vendor-stats {
+  color: var(--dark-muted);
+}
+
+.btn-view-shop {
+  background: transparent;
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  padding: 0.5rem 1.5rem;
+  border-radius: 50px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  width: 100%;
+}
+
+.btn-view-shop:hover {
+  background: var(--gold);
+  color: white;
+}
+
+.seller-rank {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.rank-badge {
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 5px 15px rgba(197, 160, 89, 0.3);
+}
+
+/* Vendor info on product cards */
+.vendor-info {
+  font-size: 0.8rem;
+}
+
+.vendor-name {
+  color: var(--dark);
+  font-weight: 500;
+}
+
+[data-theme="dark"] .vendor-name {
+  color: var(--dark-text);
+}
+
+.verified-badge-small {
+  display: inline-flex;
+  align-items: center;
+}
+
+.verified-badge-small i {
+  font-size: 0.8rem;
+}
+
+.stars-small {
+  display: flex;
+  gap: 2px;
+}
+
+.rating-badge {
+  background: rgba(245, 158, 11, 0.1);
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  color: var(--warning);
+}
+
+.sold-count {
+  color: var(--dark-gray);
+}
+
+[data-theme="dark"] .sold-count {
+  color: var(--dark-muted);
+}
+
+.stock-status {
+  font-size: 0.7rem;
+}
+
+/* Badge for best sellers */
+.badge-seller {
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  color: white;
+  padding: 0.5rem 1.5rem;
+  border-radius: 50px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  box-shadow: 0 5px 20px rgba(37, 99, 235, 0.2);
+}
+
+/* Column size for 5 items */
+.col-lg-2-4 {
+  flex: 0 0 20%;
+  max-width: 20%;
+}
+
+@media (max-width: 992px) {
+  .col-lg-2-4 {
+    flex: 0 0 33.333%;
+    max-width: 33.333%;
+  }
+}
+
+@media (max-width: 768px) {
+  .col-lg-2-4 {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+}
+
+/* Dark theme adjustments */
+[data-theme="dark"] .bg-light {
+  background-color: var(--dark-bg) !important;
+}
+
+[data-theme="dark"] .badge-seller {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+}
+
+/* ... REST OF YOUR EXISTING STYLES ... */
+
 /* Premium E-commerce Homepage Styles */
 .premium-ecommerce {
   --gold: #c5a059;
